@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 const norm = (s) => s.trim().toLowerCase().replace(/[,\s]/g, "");
 
@@ -11,6 +11,26 @@ export default function Quiz({ backHref, title, type, items }) {
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
   const [err, setErr] = useState("");
+
+  // remember which card you were on (per subtopic), so leaving and coming back resumes it
+  const saveKey = `${backHref}|${title}`;
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    try {
+      const all = JSON.parse(localStorage.getItem("cse-quiz-v1")) || {};
+      const p = all[saveKey];
+      if (p) { setI(Math.min(p.i || 0, Math.max(items.length - 1, 0))); setScore(p.score || 0); setDone(!!p.done); }
+    } catch (e) {}
+    setReady(true);
+  }, [saveKey]);
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      const all = JSON.parse(localStorage.getItem("cse-quiz-v1")) || {};
+      all[saveKey] = { i, score, done };
+      localStorage.setItem("cse-quiz-v1", JSON.stringify(all));
+    } catch (e) {}
+  }, [i, score, done, ready, saveKey]);
 
   const back = <div className="top"><Link href={backHref}>&lsaquo; {title}</Link>{items.length > 0 && !done && <span>{i + 1} / {items.length}</span>}</div>;
   if (!items.length) return <>{back}<p className="sub">No questions yet.</p></>;
